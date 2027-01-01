@@ -23,8 +23,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     StyleManager::setStyleState(ui->labelClickerStateValue, Clicker::ClickerState::BindingKey, isDark);
     StyleManager::setStyleWarning(ui->labelWarningValue, Clicker::Warning::ZeroCps, isDark);
 
+    // Ручная отрисовка QMovie с учётом devicePixelRatio
+    // фикс размытия гифки при масштабе Windows 125%
     _movie = new QMovie(":/sources/sigma.gif", QByteArray(), this);
-    ui->labelSigmaGif->setMovie(_movie);
+    qreal dpr = this->devicePixelRatioF();
+    _movie->setScaledSize(QSize(128 * dpr, 128 * dpr));
+    connect(_movie, &QMovie::frameChanged, this, [this, dpr](int) {
+        QPixmap frame = _movie->currentPixmap();
+        frame.setDevicePixelRatio(dpr);
+        ui->labelSigmaGif->setPixmap(frame);
+    });
     _movie->start();
 
     _clicker = new Clicker(this);
